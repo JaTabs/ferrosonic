@@ -298,14 +298,14 @@ async fn tab_toggles_focus_one_to_zero() {
 
 #[tokio::test]
 #[serial]
-async fn left_forces_focus_to_zero() {
+async fn left_arrow_seeks_globally_and_leaves_focus_alone() {
     let mut fx = build_app().await;
     {
         let mut cs = fx.app.client_state.write().await;
         cs.songs.focus = 1;
     }
     fx.app.handle_key(key(KeyCode::Left)).await.unwrap();
-    assert_eq!(fx.app.client_state.read().await.songs.focus, 0);
+    assert_eq!(fx.app.client_state.read().await.songs.focus, 1);
 }
 
 #[tokio::test]
@@ -318,7 +318,7 @@ async fn right_with_no_songs_is_noop() {
 
 #[tokio::test]
 #[serial]
-async fn right_with_songs_focuses_one() {
+async fn right_arrow_seeks_globally_and_leaves_page_alone() {
     let mut fx = build_app().await;
     {
         let mut ds = fx.app.daemon_state.write().await;
@@ -330,8 +330,8 @@ async fn right_with_songs_focuses_one() {
     }
     fx.app.handle_key(key(KeyCode::Right)).await.unwrap();
     let cs = fx.app.client_state.read().await;
-    assert_eq!(cs.songs.focus, 1);
-    assert_eq!(cs.songs.selected_index, Some(0));
+    assert_eq!(cs.songs.focus, 0);
+    assert_eq!(cs.songs.selected_index, None);
 }
 
 #[tokio::test]
