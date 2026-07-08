@@ -440,11 +440,13 @@ pub struct MprisPropertySnapshot {
     pub cover_id: Option<String>,
     /// Track metadata, when a song is loaded.
     pub metadata: Option<Metadata>,
+    /// Playback volume in the MPRIS 0.0..=1.0 range.
+    pub volume: f64,
 }
 
 /// Pure: builds the property snapshot from daemon state.
 pub async fn build_property_snapshot(daemon_state: &SharedDaemonState) -> MprisPropertySnapshot {
-    let (playback, can_go_next, can_go_prev, can_play, current_song) = {
+    let (playback, can_go_next, can_go_prev, can_play, current_song, volume) = {
         let ds = daemon_state.read().await;
         let pb = match ds.now_playing.state {
             PlaybackState::Playing => PlaybackStatus::Playing,
@@ -454,7 +456,8 @@ pub async fn build_property_snapshot(daemon_state: &SharedDaemonState) -> MprisP
         let cgn = ds.queue_position.is_some_and(|p| p + 1 < ds.queue.len());
         let cgp = ds.queue_position.is_some_and(|p| p > 0);
         let cp = !ds.queue.is_empty();
-        (pb, cgn, cgp, cp, ds.current_song().cloned())
+        let vol = f64::from(ds.config.volume) / 100.0;
+        (pb, cgn, cgp, cp, ds.current_song().cloned(), vol)
     };
 
     let cover_id = current_song.as_ref().and_then(Child::cover_id);
@@ -467,6 +470,7 @@ pub async fn build_property_snapshot(daemon_state: &SharedDaemonState) -> MprisP
         can_play,
         cover_id,
         metadata,
+        volume,
     }
 }
 
@@ -553,6 +557,7 @@ pub async fn update_mpris_properties(
         Property::CanGoNext(snap.can_go_next),
         Property::CanGoPrevious(snap.can_go_prev),
         Property::CanPlay(snap.can_play),
+        Property::Volume(snap.volume),
     ])
     .await?;
 

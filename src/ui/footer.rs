@@ -64,8 +64,8 @@ impl<'a> Footer<'a> {
             ("p/Space".into(), "Pause".into()),
             ("h".into(), "Prev".into()),
             ("l".into(), "Next".into()),
+            ("+/-".into(), "Vol".into()),
             ("r".into(), repeat_label),
-            ("-/+".into(), "Volume".into()),
             ("Shift+T".into(), "Shuffle library".into()),
         ];
         if matches!(self.page, Page::Server | Page::Settings) {

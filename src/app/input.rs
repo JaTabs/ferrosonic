@@ -252,7 +252,11 @@ impl App {
                     && (m == KeyModifiers::NONE || m == KeyModifiers::SHIFT) =>
             {
                 let step = if m == KeyModifiers::SHIFT { 10.0 } else { 5.0 };
-                let offset = if key.code == KeyCode::Left { -step } else { step };
+                let offset = if key.code == KeyCode::Left {
+                    -step
+                } else {
+                    step
+                };
                 let _ = state;
                 drop(cs);
                 drop(ds);
