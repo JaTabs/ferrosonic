@@ -60,17 +60,17 @@ async fn set_volume_persists_applies_and_broadcasts() {
         "set_volume must reach mpv"
     );
 
-    let cfg = tokio::time::timeout(std::time::Duration::from_millis(500), async {
+    let vol = tokio::time::timeout(std::time::Duration::from_millis(500), async {
         loop {
             match rx.recv().await.expect("event channel open") {
-                DaemonEvent::ConfigChanged(cfg) => break cfg,
+                DaemonEvent::VolumeChanged(v) => break v,
                 _ => continue,
             }
         }
     })
     .await
-    .expect("ConfigChanged broadcast within 500ms");
-    assert_eq!(cfg.volume, 65, "broadcast config carries the new volume");
+    .expect("VolumeChanged broadcast within 500ms");
+    assert_eq!(vol, 65, "broadcast event carries the new volume");
 }
 
 #[tokio::test]
@@ -170,9 +170,13 @@ fn volume_slider_hidden_on_narrow_terminal() {
     let daemon = playing_state(65);
     let mut client = ClientState::default();
     let text = common::render(40, 30, &daemon, &mut client);
+    let row = text
+        .lines()
+        .find(|l| l.contains("01:00 / 04:00"))
+        .expect("progress row rendered");
     assert!(
-        !text.contains('♪'),
-        "narrow terminals keep the full-width progress bar"
+        !row.contains('♪'),
+        "narrow terminals keep the full-width progress bar: {row}"
     );
 }
 
@@ -224,9 +228,10 @@ async fn volume_requests(client: &RecordingClient) -> Vec<i32> {
 async fn minus_key_steps_volume_down_and_plus_is_capped() {
     let mut fx = build_app().await;
     fx.app.handle_event(key(KeyCode::Char('-'))).await.unwrap();
-    // Already at the ceiling (100): '+' must not send a redundant request.
+    // Already at the ceiling (100): '+' clamps at 100; '[' steps down by 5%.
     fx.app.handle_event(key(KeyCode::Char('+'))).await.unwrap();
-    assert_eq!(volume_requests(&fx.client).await, vec![95]);
+    fx.app.handle_event(key(KeyCode::Char('['))).await.unwrap();
+    assert_eq!(volume_requests(&fx.client).await, vec![99, 100, 95]);
 }
 
 #[tokio::test]
@@ -236,9 +241,10 @@ async fn plus_and_equals_keys_step_volume_up() {
     fx.app.daemon_state.write().await.config.volume = 50;
     fx.app.handle_event(key(KeyCode::Char('+'))).await.unwrap();
     fx.app.handle_event(key(KeyCode::Char('='))).await.unwrap();
+    fx.app.handle_event(key(KeyCode::Char(']'))).await.unwrap();
     // The daemon mirror stays at 50 (RecordingClient echoes nothing), so
-    // both presses compute 50 + 5.
-    assert_eq!(volume_requests(&fx.client).await, vec![55, 55]);
+    // '+'/'=' compute 50 + 1 and ']' computes 50 + 5.
+    assert_eq!(volume_requests(&fx.client).await, vec![51, 51, 55]);
 }
 
 // ---------------------------------------------------------------- mouse

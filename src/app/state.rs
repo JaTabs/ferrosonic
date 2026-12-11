@@ -182,7 +182,9 @@ impl AppState<'_> {
                 .and_then(|i| self.client.playlists.songs.get(i)),
             _ => None,
         };
-        selected.or(self.daemon.now_playing.song.as_ref())
+        selected
+            .or(self.daemon.now_playing.song.as_ref())
+            .filter(|s| !s.is_radio())
     }
 }
 

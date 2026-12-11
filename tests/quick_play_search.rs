@@ -59,6 +59,9 @@ async fn enter_with_exact_title_match_plays_that_song() {
     td.fake_subsonic
         .expect_search3(&[], &[], &["Lullaby (Live)", "Lullaby"])
         .await;
+    td.fake_subsonic
+        .expect_stream_for("song-1", vec![0u8; 64])
+        .await;
     type_filter(&app, "lullaby").await;
 
     app.handle_key(key(KeyCode::Enter)).await.unwrap();

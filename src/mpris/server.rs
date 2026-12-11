@@ -557,7 +557,6 @@ pub async fn update_mpris_properties(
         Property::CanGoNext(snap.can_go_next),
         Property::CanGoPrevious(snap.can_go_prev),
         Property::CanPlay(snap.can_play),
-        Property::Volume(snap.volume),
     ])
     .await?;
 
